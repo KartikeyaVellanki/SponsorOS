@@ -1,0 +1,242 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  BRAND
+  SELLER
+  ADMIN
+}
+
+enum OrganizationType {
+  BRAND
+  SELLER
+}
+
+enum DealStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  PAID
+  ACTIVE
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+enum ActivityType {
+  OFFER_SENT
+  OFFER_ACCEPTED
+  PAYMENT_RECEIVED
+  NOTE_ADDED
+  PIPELINE_MOVED
+  SYNC_COMPLETED
+}
+
+model User {
+  id            String        @id @default(cuid())
+  email         String        @unique
+  name          String?
+  role          Role          @default(BRAND)
+  memberships   Membership[]
+  threads       Thread[]      @relation("ThreadParticipants")
+  offers        Offer[]       @relation("OfferCreator")
+  notes         Note[]
+  activity      ActivityEvent[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Organization {
+  id            String        @id @default(cuid())
+  name          String
+  type          OrganizationType
+  memberships   Membership[]
+  campaignBriefs CampaignBrief[]
+  listings      Listing[]
+  deals         Deal[]
+  notes         Note[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Membership {
+  id             String        @id @default(cuid())
+  userId         String
+  organizationId String
+  role           Role
+  user           User          @relation(fields: [userId], references: [id])
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime      @default(now())
+}
+
+model CampaignBrief {
+  id            String        @id @default(cuid())
+  name          String
+  goals         String[]
+  audience      String
+  budget        Int
+  geo           String[]
+  categories    String[]
+  organizationId String
+  organization  Organization  @relation(fields: [organizationId], references: [id])
+  offers        Offer[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Listing {
+  id              String          @id @default(cuid())
+  title           String
+  description     String
+  category        String
+  price           Int
+  geo             String[]
+  matchScore      Float          @default(0)
+  organizationId  String
+  organization    Organization    @relation(fields: [organizationId], references: [id])
+  assets          Asset[]
+  audienceProfile AudienceProfile?
+  performances    PastPerformance[]
+  offers          Offer[]
+  threads         Thread[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model Asset {
+  id          String   @id @default(cuid())
+  listingId   String
+  type        String
+  url         String
+  width       Int?
+  height      Int?
+  listing     Listing  @relation(fields: [listingId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model AudienceProfile {
+  id             String   @id @default(cuid())
+  listingId      String   @unique
+  demographics   Json
+  interests      String[]
+  regions        String[]
+  audienceSize   Int
+  listing        Listing  @relation(fields: [listingId], references: [id])
+}
+
+model PastPerformance {
+  id           String   @id @default(cuid())
+  listingId    String
+  impressions  Int
+  engagement   Float
+  conversions  Int
+  cpm          Float
+  listing      Listing  @relation(fields: [listingId], references: [id])
+  createdAt    DateTime @default(now())
+}
+
+model Thread {
+  id           String    @id @default(cuid())
+  listingId    String?
+  listing      Listing?  @relation(fields: [listingId], references: [id])
+  participants User[]    @relation("ThreadParticipants")
+  messages     Json
+  createdAt    DateTime  @default(now())
+}
+
+model Offer {
+  id              String          @id @default(cuid())
+  listingId       String
+  campaignBriefId String?
+  createdById     String
+  status          DealStatus      @default(DRAFT)
+  summary         String?
+  total           Int
+  listing         Listing         @relation(fields: [listingId], references: [id])
+  campaignBrief   CampaignBrief?  @relation(fields: [campaignBriefId], references: [id])
+  createdBy       User            @relation("OfferCreator", fields: [createdById], references: [id])
+  lineItems       OfferLineItem[]
+  deal            Deal?
+  roiSnapshots    ROISnapshot[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model OfferLineItem {
+  id          String   @id @default(cuid())
+  offerId     String
+  title       String
+  description String?
+  quantity    Int
+  unitPrice   Int
+  offer       Offer    @relation(fields: [offerId], references: [id])
+}
+
+model Deal {
+  id             String        @id @default(cuid())
+  offerId        String        @unique
+  organizationId String
+  status         DealStatus    @default(DRAFT)
+  stage          String        @default("Prospecting")
+  offer          Offer         @relation(fields: [offerId], references: [id])
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  payments       Payment[]
+  notes          Note[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model Note {
+  id             String        @id @default(cuid())
+  dealId         String
+  organizationId String
+  authorId       String
+  body           String
+  deal           Deal          @relation(fields: [dealId], references: [id])
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  author         User          @relation(fields: [authorId], references: [id])
+  createdAt      DateTime      @default(now())
+}
+
+model Payment {
+  id               String        @id @default(cuid())
+  dealId           String
+  status           PaymentStatus @default(PENDING)
+  amount           Int
+  stripeSessionId  String?
+  deal             Deal          @relation(fields: [dealId], references: [id])
+  createdAt        DateTime      @default(now())
+}
+
+model ActivityEvent {
+  id          String       @id @default(cuid())
+  type        ActivityType
+  message     String
+  userId      String
+  organizationId String?
+  meta        Json
+  user        User         @relation(fields: [userId], references: [id])
+  createdAt   DateTime     @default(now())
+}
+
+model ROISnapshot {
+  id          String   @id @default(cuid())
+  offerId     String
+  expected    Float
+  lowerBound  Float
+  upperBound  Float
+  confidence  Float
+  factors     Json
+  offer       Offer    @relation(fields: [offerId], references: [id])
+  createdAt   DateTime @default(now())
+}

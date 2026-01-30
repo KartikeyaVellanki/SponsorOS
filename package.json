@@ -1,0 +1,24 @@
+{
+  "name": "sponsoros",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "cms/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web,sanity -c cyan,magenta,green \"npm --workspace apps/api run dev\" \"npm --workspace apps/web run dev\" \"npm --workspace cms/sanity run dev\"",
+    "build": "npm --workspace apps/api run build && npm --workspace apps/web run build",
+    "test": "npm --workspace apps/api run test && npm --workspace apps/web run test",
+    "typecheck": "npm --workspace apps/api run typecheck && npm --workspace apps/web run typecheck",
+    "lint": "npm --workspace apps/api run lint && npm --workspace apps/web run lint",
+    "format": "prettier -w .",
+    "seed": "npm --workspace apps/api run seed",
+    "sanity:dev": "npm --workspace cms/sanity run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "prettier": "^3.2.5"
+  }
+}

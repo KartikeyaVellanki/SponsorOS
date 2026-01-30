@@ -1,0 +1,22 @@
+FROM node:20-slim
+
+WORKDIR /app
+
+# Prisma engines need OpenSSL inside slim images.
+RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
+
+# tsconfig base is needed because apps/api/tsconfig.json extends ../../tsconfig.base.json
+COPY tsconfig.base.json tsconfig.base.json
+
+WORKDIR /app/apps/api
+
+COPY apps/api/package.json package.json
+
+# Cache npm downloads across builds (BuildKit)
+RUN --mount=type=cache,target=/root/.npm npm install --no-audit --no-fund
+
+COPY apps/api .
+COPY infra/scripts/init-api.sh /app/infra/scripts/init-api.sh
+
+EXPOSE 4000
+CMD ["/app/infra/scripts/init-api.sh"]

@@ -1,0 +1,17 @@
+.git
+.git-runtime-backup-*/
+.DS_Store
+
+**/node_modules
+**/dist
+**/.turbo
+**/.cache
+**/.vite
+**/.next
+**/coverage
+
+**/.env
+**/.env.*
+!.env.example
+
+*.log

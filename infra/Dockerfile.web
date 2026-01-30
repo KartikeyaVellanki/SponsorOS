@@ -1,0 +1,17 @@
+FROM node:20-slim
+
+WORKDIR /app
+
+# Needed because apps/web/tsconfig.json extends ../../tsconfig.base.json
+COPY tsconfig.base.json tsconfig.base.json
+
+WORKDIR /app/apps/web
+
+COPY apps/web/package.json package.json
+
+RUN --mount=type=cache,target=/root/.npm npm install --no-audit --no-fund
+
+COPY apps/web .
+
+EXPOSE 5173
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
